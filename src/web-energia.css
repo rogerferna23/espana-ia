@@ -406,6 +406,3 @@
 .lu-docs li.hecho::before { background: var(--cyan); border-color: var(--cyan); box-shadow: 0 0 10px rgba(79,214,255,.6); }
 .lu-docs b { color: #fff; }
 .lu-docs .lu-note { margin-top: 12px; }
-
-/* Aviso de datos junto a los formularios */
-.lu-capa { font-size: 13px; line-height: 1.55; color: var(--mut); margin: 0; }

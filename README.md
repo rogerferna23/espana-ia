@@ -1,4 +1,4 @@
-# HispanIA · Web de tarifas de luz y gas
+# España IA · Web de tarifas de luz y gas (marca pública: HispanIA)
 
 Web comercial: tarifas de varias compañías, trámites (cambio de compañía, alta nueva, cambio de
 titular, potencia…), comparador que lee la factura con IA y formulario «Te llamamos gratis».

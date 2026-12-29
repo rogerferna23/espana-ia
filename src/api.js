@@ -14,9 +14,9 @@ export const EMPRESA = import.meta.env.VITE_EMPRESA || '90367217-9dc6-42e5-b86d-
 export const TOKEN = import.meta.env.VITE_TOKEN || '9IiOTnd0WP32'
 export const DEMO = import.meta.env.VITE_DEMO === '1' || !(EMPRESA && TOKEN)
 
-async function publica(ruta, cuerpo) {
+async function publica(ruta, cuerpo, sesion) {
   let r
-  try { r = await fetch(ruta, { method: cuerpo ? 'POST' : 'GET', headers: cuerpo ? { 'Content-Type': 'application/json' } : {}, body: cuerpo ? JSON.stringify(cuerpo) : undefined }) }
+  try { r = await fetch(ruta, { method: cuerpo ? 'POST' : 'GET', headers: { ...(cuerpo ? { 'Content-Type': 'application/json' } : {}), ...(sesion ? { Authorization: `Bearer ${sesion}` } : {}) }, body: cuerpo ? JSON.stringify(cuerpo) : undefined }) }
   catch { throw new Error('No hay conexión. Inténtalo de nuevo en un momento.') }
   const d = await r.json().catch(() => ({}))
   if (!r.ok) throw new Error(d.error || `Algo ha fallado (${r.status}). Inténtalo de nuevo.`)
@@ -110,7 +110,8 @@ const real = {
     if (CON_PRUEBAS || !r.estudio?.opciones?.some((o) => esPrueba(o.tarifa))) return r
     return { ...r, estudio: compararTarifas(r.factura, publicas) }
   },
-  contacto: (emp, tok, cuerpo) => publica(`/api/energia-web/${emp}/${tok}/contacto`, cuerpo),
+  // Con sesión, la solicitud va a la cuenta de quien ya ha entrado.
+  contacto: (emp, tok, cuerpo, sesion) => publica(`/api/energia-web/${emp}/${tok}/contacto`, cuerpo, sesion),
 }
 
 export const webTarifasApi = DEMO ? demo : real

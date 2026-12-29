@@ -2,11 +2,17 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { esPrueba, facturaComoImagen, webTarifasApi } from './api.js'
 import { costeAnual as costeTarifa, familiaAcceso } from './comparador.js'
 import './web-energia.css'
+import { EnlacesLegales } from './Legal.jsx'
+import { TITULAR } from './titular.js'
+import './legal.css'
+import { CrearClave, Proximamente } from './Cuenta.jsx'
+import { sesion } from './cuenta.js'
 
 const Robot3D = React.lazy(() => import('./Robot3D.jsx'))
-const cargaPulso = import('./pulso/PulsoPortada.jsx') // se pide ya, sin esperar a pintar la portada
-cargaPulso.catch(() => {})
-const PulsoPortada = React.lazy(() => cargaPulso)
+const traerPulso = () => import('./pulso/PulsoPortada.jsx')
+const cargaPulso = window.location.pathname.startsWith('/mi-cuenta') ? null : traerPulso() // se pide ya, sin esperar a pintar la portada
+cargaPulso?.catch(() => {})
+const PulsoPortada = React.lazy(() => cargaPulso || traerPulso())
 
 /* HispanIA · web de luz y gas (modo oscuro, azul eléctrico).
    Recorrido en tres pasos: 1) sube tu factura, 2) mira tu estimación, 3) continúa con la compañía
@@ -70,6 +76,9 @@ const I = {
   check: <path d="M20 6 9 17l-5-5" />,
   chat: <path d="M4 5h16v11H9l-5 4z" />,
   lock: <><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>,
+  wifi: <><path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0" /><path d="M12 19.5h.01" /></>,
+  movil: <><rect x="7" y="2.5" width="10" height="19" rx="2.5" /><path d="M11 18.5h2" /></>,
+  tele: <><rect x="3" y="5" width="18" height="12" rx="2" /><path d="M8 21h8" /></>,
   arrow: <path d="M5 12h14M13 6l6 6-6 6" />,
   edit: <path d="M4 20h4L20 8l-4-4L4 16z" />,
   ia: <><path d="M12 3v3M12 18v3M3 12h3M18 12h3" /><rect x="7" y="7" width="10" height="10" rx="3" /><path d="M10 11.5h.01M14 11.5h.01M10 14h4" /></>,
@@ -77,7 +86,7 @@ const I = {
   free: <><path d="M20 12v9H4v-9" /><path d="M2 7h20v5H2zM12 21V7" /><path d="M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z" /></>,
   doc: <><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h4" /></>,
 }
-const Ico = ({ n, s = 22 }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{I[n]}</svg>
+export const Ico = ({ n, s = 22 }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{I[n]}</svg>
 
 const FAQ = [
   ['¿Me va a llamar algún comercial?', 'No. Aquí no hay comerciales ni llamadas para venderte nada. La revisión la hace una IA y tú decides. Solo si eliges cambiarte y nos dejas tus datos, te escribimos o te llamamos para completar el contrato.'],
@@ -101,6 +110,10 @@ const deForm = (f) => ({ ...f, ...Object.fromEntries(CAMPOS_N.map((k) => [k, num
 const mismo = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const campana = () => { try { const q = new URLSearchParams(window.location.search); return [q.get('utm_source'), q.get('utm_campaign'), q.get('utm_content')].filter(Boolean).join(' · ').slice(0, 80) } catch { return '' } }
 
+/** Código de quien lo recomienda: llega en el enlace (?ref=…) y se conserva mientras dure la visita. */
+const refInicial = () => { try { const r = (new URLSearchParams(window.location.search).get('ref') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12); if (r) sessionStorage.setItem('hispania-ref', r); return r || sessionStorage.getItem('hispania-ref') || '' } catch { return '' } }
+
+const Responsable = () => <>{TITULAR.nombre || TITULAR.marca}</>
 
 // Con esto se pinta la página entera desde el primer instante; tarifas y formularios se completan al llegar los datos.
 const MIENTRAS = { cargando: true, empresa: { nombre: 'HispanIA' }, contacto: {}, tarifas: [], tramites: ['Cambiar de compañía'], franjas: ['Lo antes posible'], acepto: '' }
@@ -137,6 +150,8 @@ function Web({ info, empresaId, token }) {
   const [elegidaId, setElegidaId] = useState('')
   const [paso3, setPaso3] = useState(false)
   const [d, setD] = useState({ nombre: '', dni: '', direccion: '', email: '', telefono: '', acepta: false, web: '' })
+  const [referido, setReferido] = useState(refInicial)
+  const conSesion = Boolean(sesion.leer())
   const [envioD, setEnvioD] = useState({ estado: '', msg: '' })
   const [c, setC] = useState({ nombre: '', telefono: '', email: '', tramite: 'Cambiar de compañía', franja: info.franjas?.[0] || '', acepta: false, web: '' })
   const [envioC, setEnvioC] = useState({ estado: '', msg: '' })
@@ -209,7 +224,8 @@ function Web({ info, empresaId, token }) {
     ev.preventDefault()
     setEnvioD({ estado: 'enviando', msg: '' })
     try {
-      await webTarifasApi.contacto(empresaId, token, { ...d, tramite: 'Cambiar de compañía', factura: res?.factura || null, imagen: imagen || undefined, tarifa: opcion?.tarifa.id, campana: campana() })
+      const r = await webTarifasApi.contacto(empresaId, token, { ...d, referido, tramite: 'Cambiar de compañía', factura: res?.factura || null, imagen: imagen || undefined, tarifa: opcion?.tarifa.id, campana: campana() }, sesion.leer())
+      if (r?.acceso) sesion.poner(r.acceso) // su panel ya está creado: esto lo abre sin esperar al código
       setEnvioD({ estado: 'ok', msg: '' })
     } catch (err) { setEnvioD({ estado: '', msg: err.message }) }
   }
@@ -217,7 +233,8 @@ function Web({ info, empresaId, token }) {
     ev.preventDefault()
     setEnvioC({ estado: 'enviando', msg: '' })
     try {
-      await webTarifasApi.contacto(empresaId, token, { ...c, factura: res?.factura || null, imagen: imagen || undefined, tarifa: opcion?.tarifa.id, campana: campana() })
+      const r = await webTarifasApi.contacto(empresaId, token, { ...c, referido, factura: res?.factura || null, imagen: imagen || undefined, tarifa: opcion?.tarifa.id, campana: campana() }, sesion.leer())
+      if (r?.acceso) sesion.poner(r.acceso)
       setEnvioC({ estado: 'ok', msg: `Gracias, ${c.nombre.trim().split(' ')[0]}. Te contactamos muy pronto${c.franja && c.franja !== 'Lo antes posible' ? `, ${c.franja.toLowerCase()}` : ''}.` })
     } catch (err) { setEnvioC({ estado: '', msg: err.message }) }
   }
@@ -247,6 +264,7 @@ function Web({ info, empresaId, token }) {
             <button onClick={() => ir('lu-tramites')}>Trámites</button>
             <button onClick={() => ir('lu-preguntas')}>Ayuda</button>
           </div>
+          <a className="lu-cuenta" href="/mi-cuenta">{conSesion ? 'Mi panel' : 'Iniciar sesión'}</a>
           <button className="lu-btn lu-btn--sm" onClick={() => ir('lu-revisar')}>Revisar mi factura</button>
         </div>
       </nav>
@@ -399,6 +417,7 @@ function Web({ info, empresaId, token }) {
                       <h3>Listo, {d.nombre.trim().split(' ')[0]}.</h3>
                       <p>Pasamos tus datos y tu estudio a {companiaOp}. Te enviarán el contrato de «{opcion.tarifa.nombre}» para que lo revises y lo firmes. La cuenta bancaria se la das a ellos al firmar, nunca aquí.</p>
                       <p className="lu-note">Si cambias de opinión, no firmes y no pasa nada.</p>
+                      <CrearClave email={d.email} />
                     </div>
                   </div>
                 ) : (
@@ -439,8 +458,9 @@ function Web({ info, empresaId, token }) {
                       </div>
                       <label>Dirección del suministro<input value={d.direccion} onChange={(x) => setD({ ...d, direccion: x.target.value })} autoComplete="street-address" required placeholder="Calle, número, piso, código postal y ciudad" /></label>
                       <label>Correo (para el contrato)<input type="email" value={d.email} onChange={(x) => setD({ ...d, email: x.target.value })} autoComplete="email" required /></label>
+                      <CampoReferido v={referido} poner={setReferido} />
                       <input className="lu-trampa" tabIndex={-1} autoComplete="off" aria-hidden="true" value={d.web} onChange={(x) => setD({ ...d, web: x.target.value })} />
-                      <p className="lu-capa"><b>Tus datos:</b> los trata HispanIA para preparar el contrato y se envían a {companiaOp} y a su gestora. Puedes acceder a ellos, corregirlos o borrarlos.</p>
+                      <p className="lu-capa"><b>Tus datos:</b> los trata <Responsable /> para preparar el contrato y se envían a {companiaOp} y a su gestora. Puedes acceder a ellos, corregirlos o borrarlos. <a href="/privacidad" target="_blank" rel="noopener">Política de privacidad</a></p>
                       <label className="lu-check"><input type="checkbox" checked={d.acepta} onChange={(x) => setD({ ...d, acepta: x.target.checked })} required /><span>{info.acepto}</span></label>
                       <button className="lu-btn lu-btn--xl" type="submit" disabled={envioD.estado === 'enviando'}>{envioD.estado === 'enviando' ? 'Enviando…' : <>Continuar con {companiaOp} <Ico n="arrow" s={18} /></>}</button>
                       {envioD.msg && <p className="lu-err" role="alert">{envioD.msg}</p>}
@@ -471,7 +491,7 @@ function Web({ info, empresaId, token }) {
               <div>
                 <span className="lu-sec">03 · Ofertas</span>
 <h2>Tarifas disponibles</h2>
-                <p className="lu-lead">Precio de cada tarifa y lo que costaría al mes{para === 'empresa' ? ' en un negocio de ese tamaño' : ' en una casa de ese tamaño'}. No son todas las del mercado, solo las que podemos tramitar. Van de menor a mayor coste.</p>
+                <p className="lu-lead">Precio de cada tarifa y lo que costaría al mes{para === 'empresa' ? ' en un negocio de ese tamaño' : ' en una casa de ese tamaño'}. No son todas las del mercado, solo las que podemos tramitar. Van de menor a mayor coste. <a className="lu-link" href="/condiciones#orden">Cómo comparamos</a></p>
               </div>
             </div>
             {info.tarifasEjemplo && <p className="lu-demo">Las tarifas marcadas como «Ejemplo» son ficticias: enseñan cómo funcionará la web. No son ofertas reales de esas compañías.</p>}
@@ -536,6 +556,7 @@ function Web({ info, empresaId, token }) {
             <div className="lu-tram">
               {TRAMITES.map(([ico, t, s, fn]) => <button key={t} onClick={fn}><span><Ico n={ico} s={22} /></span><b>{t}</b><small>{s}</small></button>)}
             </div>
+            <Proximamente />
           </div>
         </section>
 
@@ -548,20 +569,21 @@ function Web({ info, empresaId, token }) {
               {waUrl && <a className="lu-btn lu-btn--line" href={waUrl} target="_blank" rel="noreferrer noopener" style={{ marginTop: 18 }}><Ico n="chat" s={18} /> Escribir por WhatsApp</a>}
             </div>
             {envioC.estado === 'ok' ? (
-              <div className="lu-card lu-hecho"><span className="lu-hecho__ic"><Ico n="check" s={30} /></span><div><h3>Recibido</h3><p>{envioC.msg}</p></div></div>
+              <div className="lu-card lu-hecho"><span className="lu-hecho__ic"><Ico n="check" s={30} /></span><div><h3>Recibido</h3><p>{envioC.msg}</p><CrearClave email={c.email} /></div></div>
             ) : (
               <form className="lu-card lu-datos" onSubmit={enviarAyuda}>
                 <label>Nombre<input value={c.nombre} onChange={(x) => setC({ ...c, nombre: x.target.value })} autoComplete="name" required /></label>
                 <div className="lu-dos">
                   <label>Teléfono<input type="tel" value={c.telefono} onChange={(x) => setC({ ...c, telefono: x.target.value })} autoComplete="tel" inputMode="tel" required /></label>
-                  <label>Correo (opcional)<input type="email" value={c.email} onChange={(x) => setC({ ...c, email: x.target.value })} autoComplete="email" /></label>
+                  <label>Correo (para tu panel)<input type="email" value={c.email} onChange={(x) => setC({ ...c, email: x.target.value })} autoComplete="email" required /></label>
                 </div>
                 <div className="lu-dos">
                   <label>Qué necesitas<select value={c.tramite} onChange={(x) => setC({ ...c, tramite: x.target.value })}>{info.tramites.map((t) => <option key={t}>{t}</option>)}</select></label>
                   {info.franjas?.length > 0 && <label>Cuándo te contactamos<select value={c.franja} onChange={(x) => setC({ ...c, franja: x.target.value })}>{info.franjas.map((t) => <option key={t}>{t}</option>)}</select></label>}
                 </div>
+                <CampoReferido v={referido} poner={setReferido} />
                 <input className="lu-trampa" tabIndex={-1} autoComplete="off" aria-hidden="true" value={c.web} onChange={(x) => setC({ ...c, web: x.target.value })} />
-                <p className="lu-capa"><b>Tus datos:</b> los trata HispanIA para atender lo que nos pides. Puedes acceder a ellos, corregirlos o borrarlos.</p>
+                <p className="lu-capa"><b>Tus datos:</b> los trata <Responsable /> para atender lo que nos pides. Puedes acceder a ellos, corregirlos o borrarlos. <a href="/privacidad" target="_blank" rel="noopener">Política de privacidad</a></p>
                 <label className="lu-check"><input type="checkbox" checked={c.acepta} onChange={(x) => setC({ ...c, acepta: x.target.checked })} required /><span>{info.acepto}</span></label>
                 <button className="lu-btn" type="submit" disabled={envioC.estado === 'enviando'}>{envioC.estado === 'enviando' ? 'Enviando…' : 'Pedir que me contactéis'}</button>
                 {envioC.msg && <p className="lu-err" role="alert">{envioC.msg}</p>}
@@ -577,7 +599,7 @@ function Web({ info, empresaId, token }) {
             <div className="lu-faq">
               {FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}
               <details id="lu-privacidad"><summary>Cómo tratamos tus datos</summary>
-                <p>Responsable: HispanIA. Tu factura se usa solo para calcular tu estimación; mientras solo miras el resultado, no se guarda. Si continúas con una tarifa o nos pides ayuda, guardamos tus datos, tu factura y tu estudio para atenderte, y con tu permiso los pasamos a la comercializadora que elijas para preparar el contrato. No te pedimos la cuenta bancaria; si sale en tu factura, puedes taparla. Puedes pedirnos que los borremos cuando quieras.</p>
+                <p>Responsable: <Responsable />. Tu factura se usa solo para calcular tu estimación; mientras solo miras el resultado, no se guarda. Si continúas con una tarifa o nos pides ayuda, guardamos tus datos, tu factura y tu estudio para atenderte, y con tu permiso los pasamos a la comercializadora que elijas para preparar el contrato. No te pedimos la cuenta bancaria; si sale en tu factura, puedes taparla. Puedes pedirnos que los borremos cuando quieras. <a className="lu-link" href="/privacidad">Política de privacidad completa</a></p>
               </details>
             </div>
           </div>
@@ -587,10 +609,11 @@ function Web({ info, empresaId, token }) {
       <footer className="lu-foot">
         <div className="lu-wrap lu-cols">
           <div><div className="lu-logo"><Pulso /><Marca nombre={empresa.nombre} /></div><p>Revisión de facturas de luz y gas. No somos una comercializadora: somos intermediarios y la compañía nos paga una comisión si contratas. La voz de Pulso está generada con IA.</p></div>
-          <div><b>Trámites</b><p>Cambio de compañía · Alta nueva · Cambio de titular · Potencia · Luz y gas · Negocios</p></div>
-          <div><b>Contacto</b><p>{waUrl ? <a href={waUrl} target="_blank" rel="noreferrer noopener">WhatsApp {contacto.whatsapp}</a> : <button className="lu-link lu-link--inv" onClick={() => ir('lu-ayuda')}>Pídenos ayuda</button>}</p></div>
+          <div><b>Trámites</b><p>Cambio de compañía · Alta nueva · Cambio de titular · Potencia · Luz y gas · Negocios</p><p>Próximamente: fibra, telefonía y televisión</p></div>
+          <div><b>Contacto</b><p><a href="/mi-cuenta">Iniciar sesión</a> · <a href="/mi-cuenta?registro">Crear cuenta</a></p><p>{waUrl ? <a href={waUrl} target="_blank" rel="noreferrer noopener">WhatsApp {contacto.whatsapp}</a> : <button className="lu-link lu-link--inv" onClick={() => ir('lu-ayuda')}>Pídenos ayuda</button>}</p></div>
         </div>
-        <div className="lu-wrap"><p className="lu-legal">Las estimaciones usan los datos de tu factura e incluyen impuesto eléctrico, IVA del 21 % y alquiler del contador. Pueden variar con tu consumo real y, en las tarifas indexadas, con el precio del mercado. Las condiciones finales son las del contrato de la comercializadora.</p></div>
+        <div className="lu-wrap"><p className="lu-legal">Las estimaciones usan los datos de tu factura e incluyen impuesto eléctrico, IVA del 21 % y alquiler del contador. Pueden variar con tu consumo real y, en las tarifas indexadas, con el precio del mercado. Las condiciones finales son las del contrato de la comercializadora.</p>
+          <nav className="lu-legales" aria-label="Información legal"><EnlacesLegales /></nav></div>
       </footer>
 
       <div className="lu-sticky">
@@ -600,6 +623,10 @@ function Web({ info, empresaId, token }) {
       <input ref={archivo} type="file" accept="image/*,application/pdf" hidden onChange={(x) => { subir(x.target.files[0]); x.target.value = '' }} />
     </div>
   )
+}
+
+function CampoReferido({ v, poner }) {
+  return <label>Código de referido (opcional)<input value={v} onChange={(x) => poner(x.target.value.toUpperCase())} autoComplete="off" maxLength={12} placeholder="Si te ha recomendado alguien" /></label>
 }
 
 /* Qué tarifas le tocan por su potencia contratada (la de la factura, o la que ha puesto). */
@@ -682,7 +709,7 @@ function Resultado({ e, res, deEjemplo, opcion, ahorra, periodo, dias, anualOk, 
         ? <><button className="lu-btn" disabled style={{ marginTop: 18 }}>Sube tu factura para continuar</button><p className="lu-note">Esto es un ejemplo: con él no se puede contratar. <button className="lu-link" onClick={subir}>Subir mi factura</button></p></>
         : esPrueba(opcion.tarifa) ? <p className="lu-warn" style={{ marginTop: 18 }}>Esta tarifa es de ejemplo y todavía no se puede contratar. <button className="lu-link" onClick={ayuda}>Pedir que me aviséis</button></p>
         : <button className="lu-btn lu-btn--xl" style={{ marginTop: 18 }} onClick={continuar}>Ver condiciones y continuar <Ico n="arrow" s={18} /></button>)}
-      <p className="lu-note">Estimación con los datos de tu factura, impuestos y contador incluidos. Toca otra tarifa para ver sus condiciones. Van ordenadas por coste, solo entre las tarifas que podemos tramitar.</p>
+      <p className="lu-note">Estimación con los datos de tu factura, impuestos y contador incluidos. Toca otra tarifa para ver sus condiciones. Van ordenadas por coste, solo entre las tarifas que podemos tramitar. <a className="lu-link" href="/condiciones#orden" target="_blank" rel="noopener">Cómo comparamos</a></p>
     </div>
   )
 }
@@ -766,12 +793,12 @@ function Barra({ t, s, v, max, best, actual, onClick }) {
 
 /* Logo: el pulso de HispanIA, que late una vez al cargar. */
 /* Nombre de la marca: si acaba en «IA» (HispanIA), esa parte va en azul, como en el logo. */
-function Marca({ nombre }) {
+export function Marca({ nombre }) {
   const m = /^(.+?)(IA)$/.exec(nombre || '')
   return <span className="lu-marca">{m ? <>{m[1]}<b>{m[2]}</b></> : nombre}</span>
 }
 
-function Pulso() {
+export function Pulso() {
   return <svg className="lu-pulso" viewBox="0 0 56 24" aria-hidden="true"><path d="M1 13h14l3-6 5 14 5-19 4 11h23" /></svg>
 }
 
@@ -1075,7 +1102,7 @@ void main(){
 /* Para que el fondo se acelere mientras la IA lee la factura. */
 const pulsoFondo = { v: 0 }
 
-function Fondo({ energia }) {
+export function Fondo({ energia }) {
   const ref = useRef(null)
   const [sinGL, setSinGL] = useState(false)
   useEffect(() => { pulsoFondo.v = energia ? 1 : 0 }, [energia])
