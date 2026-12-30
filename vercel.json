@@ -5,7 +5,7 @@
       "destination": "https://delegasales-production.up.railway.app/api/:ruta*"
     },
     {
-      "source": "/:pagina(mi-cuenta|aviso-legal|privacidad|cookies|condiciones|desistimiento|reclamaciones)",
+      "source": "/:pagina(mi-cuenta|aviso-legal|privacidad|cookies|accesibilidad|condiciones|desistimiento|reclamaciones)",
       "destination": "/index.html"
     }
   ]

@@ -1,7 +1,8 @@
-// Legal.jsx — Aviso legal, privacidad, cookies, condiciones, desistimiento y reclamaciones.
+// Legal.jsx — Aviso legal, privacidad, cookies, accesibilidad, condiciones, desistimiento y reclamaciones.
 // Si cambia lo que hace la web (un proveedor, un dato nuevo, analítica…), hay que cambiarlo aquí también.
 import React, { useEffect } from 'react'
 import { TITULAR as T, FALTAN } from './titular.js'
+import { ACCESIBILIDAD, AVISO, COOKIES, PRIVACIDAD } from './legal-textos.js'
 import './web-energia.css'
 import './legal.css'
 
@@ -18,52 +19,28 @@ const Titular = () => (
     <dt>Domicilio</dt><dd><Falta v={T.domicilio} /></dd>
     <dt>Correo</dt><dd><Correo /></dd>
     {T.telefono && <><dt>Teléfono</dt><dd>{T.telefono}</dd></>}
+    {T.representante && <><dt>Representante</dt><dd>{T.representante}</dd></>}
     {T.registro && <><dt>Registro</dt><dd>{T.registro}</dd></>}
     <dt>Marca y web</dt><dd>{T.marca} · {T.web}</dd>
   </dl>
 )
 const Ext = ({ a, children }) => <a href={a} target="_blank" rel="noreferrer noopener">{children}</a>
 
-export const PAGINAS = {
-  '/aviso-legal': ['Aviso legal', 'Quién está detrás de esta web y qué papel tenemos.', () => <>
-    <h2>Quiénes somos</h2>
-    <Titular />
-    <h2>Qué hacemos</h2>
-    <p>{T.marca} revisa facturas de luz y gas y las compara con tarifas de comercializadoras. Si decides cambiarte, tramitamos la contratación con la compañía que elijas.</p>
-    <p><b>No somos una comercializadora ni una distribuidora.</b> No suministramos energía, no emitimos tus facturas y no cobramos tus recibos. El contrato lo firmas con la comercializadora, que es la responsable del suministro, del precio y de la facturación.</p>
-    <h2>Cómo ganamos dinero</h2>
-    <p>La revisión es gratuita. Si contratas a través de nosotros, la comercializadora nos paga una comisión. A ti no te cobramos nada, ni antes ni después.</p>
-    <h2>Marcas de terceros</h2>
-    <p>Los nombres y marcas de las compañías pertenecen a sus dueños y se usan solo para identificar sus tarifas. Que una compañía aparezca aquí no significa que patrocine o avale esta web.</p>
-    <h2>Propiedad intelectual</h2>
-    <p>Los textos, el diseño, el código y el personaje Pulso pertenecen al titular de la web o se usan con licencia. No se pueden copiar ni explotar sin permiso, salvo en los casos que permite la ley.</p>
-    <h2>Responsabilidad</h2>
-    <p>Ponemos cuidado en que la información sea correcta y esté al día. Si ves un error, escríbenos y lo corregimos. Nada de lo que dice esta web limita los derechos que te da la ley como consumidor.</p>
-    <h2>Ley aplicable</h2>
-    <p>Se aplica la ley española. Si eres consumidor, puedes acudir a los juzgados de tu domicilio.</p>
-  </>],
-
-  '/privacidad': ['Política de privacidad', 'Qué datos usamos, para qué y cómo puedes controlarlos.', () => <>
-    <Tabla cab={['Lo básico', '']} filas={[
-      ['Responsable', <Falta v={T.nombre} />],
-      ['Para qué', 'Revisar tu factura, atender lo que nos pidas y tramitar tu contrato si decides cambiarte.'],
-      ['Por qué podemos', 'Porque nos lo pides tú y, en su caso, porque lo exige la ley.'],
-      ['Quién los recibe', 'La comercializadora que elijas y su gestora, y los proveedores técnicos que hacen funcionar la web.'],
-      ['Tus derechos', <>Acceder, corregir, borrar y otros, escribiendo a <Correo />.</>],
-    ]} />
-    <h2>Responsable de tus datos</h2>
-    <Titular />
-    <h2>Qué datos usamos</h2>
+// El texto del abogado va en legal-textos.js. Aquí, lo que depende de cómo funciona esta web: si cambia, se cambia aquí.
+const PROPIO = {
+  titular: () => <Titular />,
+  datos: () => <>
     <ul>
       <li><b>Tu cuenta.</b> Al registrarte o enviar una solicitud creamos tu panel de cliente con tu nombre y tu correo. La contraseña se guarda cifrada: no podemos verla.</li>
       <li><b>Tu factura.</b> La imagen y lo que contiene: titular, dirección, compañía, potencia, consumo, precios e importe. Una factura también puede mostrar el DNI, el código CUPS o parte de la cuenta bancaria. No los necesitamos para la revisión: puedes taparlos antes de subirla.</li>
-      <li><b>Si pides ayuda.</b> Nombre, teléfono, correo si lo das, el trámite y la hora a la que prefieres que te contactemos.</li>
+      <li><b>Si pides ayuda.</b> Nombre, teléfono, correo, el trámite y la hora a la que prefieres que te contactemos.</li>
       <li><b>Si decides cambiarte.</b> Además, DNI, NIE o CIF, dirección del suministro y correo. Después te pediremos una copia del DNI y los documentos que exija la compañía.</li>
       <li><b>Datos técnicos.</b> La dirección IP y los registros normales de cualquier servidor. También guardamos el nombre de la campaña si llegas desde un anuncio y nos dejas tus datos.</li>
     </ul>
     <p>No te pedimos la cuenta bancaria en esta web. Se la das directamente a la comercializadora al firmar.</p>
     <p>Si subes la factura de otra persona, necesitas su permiso.</p>
-    <h2>Para qué los usamos y con qué base legal</h2>
+  </>,
+  bases: () => <>
     <Tabla cab={['Para qué', 'Base legal (RGPD)']} filas={[
       ['Leer tu factura y calcular tu ahorro', 'Lo que nos pides antes de contratar (art. 6.1.b)'],
       ['Contestarte cuando pides ayuda', 'Lo que nos pides antes de contratar (art. 6.1.b)'],
@@ -72,16 +49,20 @@ export const PAGINAS = {
       ['Evitar abusos, por ejemplo limitar las facturas por conexión', 'Interés legítimo en proteger el servicio (art. 6.1.f)'],
       ['Cumplir obligaciones fiscales, de consumo o de protección de datos', 'Obligación legal (art. 6.1.c)'],
     ]} />
+  </>,
+  fines: () => <>
     <p>No usamos tus datos para enviarte publicidad, no los vendemos y no los pasamos a otras empresas para sus propias campañas. Solo te avisamos de una tarifa mejor si lo pides en tu panel, y lo puedes quitar allí cuando quieras.</p>
     <p><b>Si vienes recomendado</b> y pones un código de referido, quien te lo dio verá en su cuenta tu nombre con la inicial del apellido y si el contrato ha salido adelante, para saber si le corresponde el premio. No verá nada más. Si no quieres que lo vea, deja la casilla vacía.</p>
-    <h2>Cuánto tiempo los guardamos</h2>
+  </>,
+  plazos: () => <>
     <Tabla cab={['Situación', 'Plazo']} filas={[
       ['Solo miras el resultado', 'No guardamos ni la factura ni el estudio'],
-      ['Pides ayuda o empiezas un cambio y no contratas', 'Hasta 12 meses desde el último contacto'],
+      ['Pides ayuda o empiezas un cambio y no contratas', 'Hasta 18 meses'],
       ['Contratas a través de nosotros', 'Mientras dure la gestión y después, bloqueados, hasta que prescriban las responsabilidades: 5 años con carácter general y 6 para la documentación contable'],
       ['Retiras tu solicitud', 'Los borramos o los bloqueamos si la ley obliga a conservarlos'],
     ]} />
-    <h2>Quién recibe tus datos</h2>
+  </>,
+  destinatarios: () => <>
     <ul>
       <li><b>La comercializadora que elijas y la gestora que tramita sus contratos.</b> Solo si nos pides el cambio. La comercializadora los trata como responsable, con su propia política de privacidad. Puede consultar datos de tu punto de suministro, pasarlos a tu distribuidora o comprobar tu solvencia según sus condiciones.</li>
       <li><b>Autoridades y juzgados,</b> cuando la ley obligue.</li>
@@ -92,37 +73,65 @@ export const PAGINAS = {
       ['Railway', 'Aloja el servidor que calcula y recibe los formularios'],
       ['Supabase', 'Guarda las solicitudes y las facturas de quien nos pide ayuda o el cambio'],
       ['Anthropic (Claude)', 'Lee la imagen de la factura con inteligencia artificial'],
-      ['Resend', 'Envía al equipo el aviso de que hay una solicitud nueva, con tu nombre'],
+      ['Resend', 'Envía tu código de acceso y los avisos, y avisa al equipo de las solicitudes nuevas, con tu nombre'],
       ['Cartesia', 'Convierte en voz la frase del resultado. Recibe la tarifa y el ahorro, no tu nombre ni tu factura'],
     ]} />
-    <h2>Datos fuera de Europa</h2>
+    <h3>Datos fuera de Europa</h3>
     <p>Varios de estos proveedores son de Estados Unidos y pueden tratar datos allí. En ese caso la transferencia debe apoyarse en el Marco de Privacidad de Datos UE-EE. UU. o en las cláusulas tipo de la Comisión Europea. Puedes pedirnos información sobre la garantía de cada proveedor.</p>
-    <h2>Inteligencia artificial</h2>
+    <h3>Inteligencia artificial</h3>
     <p>Una IA lee tu factura para sacar los datos. El ahorro lo calcula después un programa con esos datos y los precios de las tarifas. La IA puede equivocarse, por eso puedes ver y corregir lo que ha leído.</p>
     <p>No tomamos decisiones automáticas que te afecten legalmente. La web te enseña una estimación y decides tú. El proveedor de IA puede conservar la imagen un tiempo limitado por seguridad, según sus condiciones, aunque nosotros no la guardemos.</p>
-    <h2>Tus derechos</h2>
-    <p>Puedes pedirnos acceder a tus datos, corregirlos, borrarlos, limitar su uso, oponerte o recibirlos en un formato que puedas llevarte. También puedes retirar tu aceptación cuando quieras, sin que afecte a lo ya hecho.</p>
-    <p>Escribe a <Correo /> diciendo qué derecho quieres ejercer. Contestamos en un mes como máximo. Es gratis. Solo te pediremos acreditar tu identidad si tenemos dudas razonables.</p>
-    <p>Si crees que no lo hemos hecho bien, puedes reclamar ante la <Ext a="https://www.aepd.es">Agencia Española de Protección de Datos</Ext>.</p>
-    <h2>Menores</h2>
-    <p>Esta web es para mayores de 18 años, que son quienes pueden contratar el suministro.</p>
-    <h2>Seguridad y cambios</h2>
-    <p>La conexión va cifrada y el acceso a las solicitudes está limitado al equipo que las gestiona. Si cambiamos algo importante de esta política, actualizaremos la fecha y avisaremos a quien tenga una solicitud abierta.</p>
-  </>],
-
-  '/cookies': ['Política de cookies', 'Esta web no usa cookies de publicidad ni de seguimiento.', () => <>
-    <h2>Qué usamos</h2>
+  </>,
+  cookies: () => <>
     <p><b>Ninguna cookie.</b> La web no guarda cookies en tu dispositivo. Si inicias sesión en tu panel o envías una solicitud, tu navegador guarda la sesión (hasta 30 días, o hasta que pulses «Salir»), y si llegas con el enlace de alguien que te recomienda, su código mientras dure la visita. Son necesarios para lo que nos pides y no sirven para seguirte. Por eso no ves un aviso pidiendo que las aceptes.</p>
     <p>Tampoco usamos Google Analytics, píxeles de redes sociales ni herramientas parecidas. Las letras, el lector de PDF y el robot se cargan desde nuestra propia web.</p>
-    <h2>Enlaces a otras webs</h2>
+    <h3>Enlaces a otras webs</h3>
     <p>Si pulsas un enlace a otra página, por ejemplo la de una compañía o WhatsApp, esa página puede usar sus propias cookies. Consulta allí su política.</p>
-    <h2>Si esto cambia</h2>
+    <h3>Si esto cambia</h3>
     <p>Antes de añadir cookies que no sean necesarias, te pediremos permiso con un aviso en el que rechazar será tan fácil como aceptar. En esta página verás cuáles son, para qué sirven y cuánto duran.</p>
-    <h2>Cómo borrar cookies</h2>
-    <p>Puedes ver y borrar las cookies de cualquier web en los ajustes de privacidad de tu navegador.</p>
+  </>,
+}
+/** Convierte en enlace las webs y los correos que aparecen en el texto. */
+const conEnlaces = (s) => s.split(/(https?:\/\/[^\s)]+|[\w.]+@[\w.]+\w)/).map((x, i) => (i % 2 ? (x.includes('@') ? <a key={i} href={`mailto:${x}`}>{x}</a> : <Ext key={i} a={x}>{x}</Ext>) : x))
+const Texto = ({ de }) => de.map(({ h, n, b, x }) => {
+  const H = `h${n}`, Propio = PROPIO[x]
+  return (
+    <section key={h}>
+      <H>{h}</H>
+      {b.map((p, i) => (Array.isArray(p) ? <ul key={i}>{p.map((l) => <li key={l}>{conEnlaces(l)}</li>)}</ul> : <p key={i}>{conEnlaces(p)}</p>))}
+      {Propio && <Propio />}
+    </section>
+  )
+})
+
+export const PAGINAS = {
+  '/aviso-legal': ['Aviso legal y condiciones generales de uso', 'Quién está detrás de esta web y qué papel tenemos.', () => <>
+    <Texto de={AVISO} />
+    <h2>Qué hacemos</h2>
+    <p>{T.marca} revisa facturas de luz y gas y las compara con tarifas de comercializadoras. Si decides cambiarte, tramitamos la contratación con la compañía que elijas.</p>
+    <p><b>No somos una comercializadora ni una distribuidora.</b> No suministramos energía, no emitimos tus facturas y no cobramos tus recibos. El contrato lo firmas con la comercializadora, que es la responsable del suministro, del precio y de la facturación.</p>
+    <h2>Cómo ganamos dinero</h2>
+    <p>La revisión es gratuita. Si contratas a través de nosotros, la comercializadora nos paga una comisión. A ti no te cobramos nada, ni antes ni después.</p>
+    <h2>Marcas de terceros</h2>
+    <p>Los nombres y marcas de las compañías pertenecen a sus dueños y se usan solo para identificar sus tarifas. Que una compañía aparezca aquí no significa que patrocine o avale esta web.</p>
   </>],
 
-  '/condiciones': ['Condiciones de uso y cómo comparamos', 'Qué puedes esperar de la revisión y cómo ordenamos las tarifas.', () => <>
+  '/privacidad': ['Política de privacidad', 'Qué datos usamos, para qué y cómo puedes controlarlos.', () => <>
+    <Tabla cab={['Lo básico', '']} filas={[
+      ['Responsable', <Falta v={T.nombre} />],
+      ['Para qué', 'Revisar tu factura, atender lo que nos pidas y tramitar tu contrato si decides cambiarte.'],
+      ['Por qué podemos', 'Porque nos lo pides tú y, en su caso, porque lo exige la ley.'],
+      ['Quién los recibe', 'La comercializadora que elijas y su gestora, y los proveedores técnicos que hacen funcionar la web.'],
+      ['Tus derechos', <>Acceder, corregir, borrar y otros, escribiendo a <Correo />.</>],
+    ]} />
+    <Texto de={PRIVACIDAD} />
+  </>],
+
+  '/cookies': ['Política de cookies', 'Esta web no usa cookies de publicidad ni de seguimiento.', () => <Texto de={COOKIES} />],
+
+  '/accesibilidad': ['Declaración de accesibilidad', 'Qué hacemos para que cualquiera pueda usar esta web.', () => <Texto de={ACCESIBILIDAD} />],
+
+  '/condiciones': ['Cómo comparamos las tarifas', 'Qué puedes esperar de la revisión y cómo ordenamos las tarifas.', () => <>
     <h2>El servicio</h2>
     <p>Subes una factura o escribes tus datos, y la web estima cuánto pagarías con otras tarifas. Es gratis y no te compromete a nada. Mirar el resultado no inicia ningún contrato.</p>
     <h2 id="orden">Cómo ordenamos las tarifas</h2>

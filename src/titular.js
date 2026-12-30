@@ -4,12 +4,13 @@
 export const TITULAR = {
   marca: 'HispanIA',
   web: 'www.hispaniaia.com',
-  nombre: '',      // Nombre y apellidos (autónomo) o razón social
-  nif: '',         // NIF o CIF
-  domicilio: '',   // Calle, número, código postal, ciudad y provincia
-  email: '',       // Correo para clientes, reclamaciones y derechos de protección de datos
-  telefono: '',    // Opcional si el correo funciona de verdad
-  registro: '',    // Solo sociedades: Registro Mercantil, tomo, folio y hoja
-  actualizado: '22 de diciembre de 2026',
+  nombre: 'Rentprive SL',      // Nombre y apellidos (autónomo) o razón social
+  nif: 'B26573170',         // NIF o CIF
+  domicilio: 'Calle Álvarez Garaya, 7, 10 B, 33206 Gijón, Asturias',   // Calle, número, código postal, ciudad y provincia
+  email: 'nachoarias@hispaniaia.com',       // Correo para clientes, reclamaciones y derechos de protección de datos
+  telefono: '676631270',    // Opcional si el correo funciona de verdad
+  representante: 'Ignacio Arias Fernández',
+  registro: 'Registro Mercantil de Asturias, Sección 8, Hoja AS66281, Inscripción 1.ª',    // Solo sociedades: Registro Mercantil, tomo, folio y hoja
+  actualizado: '30 de diciembre de 2026',
 }
 export const FALTAN = ['nombre', 'nif', 'domicilio', 'email'].filter((k) => !TITULAR[k])
